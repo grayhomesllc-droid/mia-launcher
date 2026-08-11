@@ -19,6 +19,14 @@
   .btns a:hover,.btns button:hover{background:rgba(88,201,224,.24)}
   .btns button.active{background:rgba(88,201,224,.34);border-color:#58C9E0}
   .sub{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#7E8DA0;margin-top:16px;letter-spacing:.08em;min-height:16px}
+  #results{margin-top:22px;text-align:left;display:none}
+  #results h2{font-family:ui-monospace,Menlo,monospace;font-size:10px;font-weight:500;letter-spacing:.24em;color:#7E8DA0;text-transform:uppercase;display:flex;align-items:center;gap:8px;margin:0 0 8px}
+  #results h2::after{content:"";flex:1;height:1px;background:#1E2A3A}
+  .res{display:block;padding:10px 12px;margin-bottom:8px;border:1px solid #1E2A3A;border-radius:4px;background:#10161F;text-decoration:none;color:#D9E4EE}
+  .res:hover{border-color:rgba(88,201,224,.45)}
+  .res .n{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#58C9E0;letter-spacing:.1em}
+  .res .t{font-size:14px;font-weight:500;margin:2px 0}
+  .res .s{font-size:11px;color:#7E8DA0}
 </style>
 </head>
 <body>
@@ -33,6 +41,7 @@
     <a href="https://claude.ai/code/artifact/db2129dd-2559-4f38-9382-89e82aa3a6ce" target="_blank" rel="noopener">&#128752; Live Deck (private)</a>
   </div>
   <div class="sub" id="sub">at your service, sir</div>
+  <div id="results"><h2>Findings</h2><div id="results-list"></div></div>
 </div>
 <script type="module">
   var AGENT = "agent_3701kzqd23cpf2fakabmkppkd00s";
@@ -52,6 +61,61 @@
       : "&#9632; End Uplink";
   }
 
+  // ---- findings panel: Mia posts her search results here via client tools ----
+  var RESEARCH = "https://ywbepptmyijmmmniozfd.supabase.co/functions/v1/mia-research";
+  var PAGE_KEY = "mia-page-9f47c1e1db06d25b8417";
+  var lastResults = [];
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function renderResults(query, findings) {
+    lastResults = findings.filter(function (f) { return f.url; });
+    var box = document.getElementById("results");
+    var list = document.getElementById("results-list");
+    if (!lastResults.length) { box.style.display = "none"; return 0; }
+    list.innerHTML = lastResults.map(function (f, i) {
+      return '<a class="res" href="' + esc(f.url) + '" target="_blank" rel="noopener">' +
+        '<div class="n">' + (i + 1) + " · " + esc(f.source) + "</div>" +
+        '<div class="t">' + esc(f.title) + "</div>" +
+        (f.summary ? '<div class="s">' + esc(f.summary) + "</div>" : "") + "</a>";
+    }).join("");
+    box.querySelector("h2").firstChild.textContent = "Findings — " + query + " ";
+    box.style.display = "block";
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return lastResults.length;
+  }
+  var clientTools = {
+    display_results: async function (p) {
+      var q = (p && p.query ? String(p.query) : "").trim();
+      if (!q) return "No query given; nothing displayed.";
+      try {
+        var r = await fetch(RESEARCH + "?key=" + PAGE_KEY + "&q=" + encodeURIComponent(q));
+        var d = await r.json();
+        var n = renderResults(q, d.findings || []);
+        return n ? ("Displayed " + n + " results with links on the deck, numbered 1 to " + n + ".")
+                 : "The search returned no linkable results to display.";
+      } catch (e) {
+        return "Could not fetch results for display — the search service was unreachable.";
+      }
+    },
+    open_link: function (p) {
+      var i = Math.round(Number(p && p.number)) - 1;
+      if (!(i >= 0 && i < lastResults.length)) return "No result with that number is on screen.";
+      var w = window.open(lastResults[i].url, "_blank");
+      if (w) return "Opened result " + (i + 1) + " in a new tab.";
+      var el = document.querySelectorAll(".res")[i];
+      if (el) { el.style.borderColor = "#58C9E0"; el.scrollIntoView({ behavior: "smooth" }); }
+      return "The browser blocked the popup; I have highlighted result " + (i + 1) + " — one tap opens it.";
+    },
+    clear_results: function () {
+      lastResults = [];
+      document.getElementById("results").style.display = "none";
+      return "Cleared.";
+    }
+  };
+
   async function startVoice() {
     if (conversation) return;
     setMode("connecting", "opening uplink…");
@@ -60,6 +124,7 @@
       await navigator.mediaDevices.getUserMedia({ audio: true });
       conversation = await lib.Conversation.startSession({
         agentId: AGENT,
+        clientTools: clientTools,
         onConnect: function () { setMode("listening", "uplink open — listening"); },
         onDisconnect: function () { conversation = null; setMode("idle", "uplink closed"); },
         onError: function (e) {
