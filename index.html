@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M.I.A.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A0E14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  html,body{margin:0;background:#0A0E14;color:#D9E4EE;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+  .wrap{max-width:420px;margin:0 auto;padding:36px 24px 48px;text-align:center}
+  .wordmark{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:26px;letter-spacing:.32em;color:#58C9E0;margin-top:18px}
+  .tag{font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.28em;color:#7E8DA0;margin-top:6px}
+  canvas{width:200px;height:200px;display:block;margin:10px auto}
+  .btns{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+  .btns a,.btns button{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.16em;text-transform:uppercase;background:rgba(88,201,224,.14);color:#58C9E0;border:1px solid rgba(88,201,224,.45);border-radius:4px;padding:14px 12px;text-decoration:none;cursor:pointer}
+  .btns a:hover,.btns button:hover{background:rgba(88,201,224,.24)}
+  .sub{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#4A5768;margin-top:14px;letter-spacing:.06em}
+  #widget-mount{margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="reactor" width="400" height="400" aria-hidden="true"></canvas>
+  <div class="wordmark">M.I.A.</div>
+  <div class="tag">MACHINE INTELLIGENCE ASSISTANT</div>
+  <div class="btns">
+    <a href="https://elevenlabs.io/app/talk-to?agent_id=agent_3701kzqd23cpf2fakabmkppkd00s" target="_blank" rel="noopener">&#9673; Voice Uplink</a>
+    <a href="https://claude.ai/code/session_01EHoGnGmAN2skr6bLL5NzjT" target="_blank" rel="noopener">&#8984; Command Line</a>
+    <a href="https://claude.ai/code/artifact/db2129dd-2559-4f38-9382-89e82aa3a6ce" target="_blank" rel="noopener">&#128752; Live Deck (private)</a>
+    <button id="wake-btn" type="button" style="display:none">&#127897; Standby &mdash; &ldquo;Hey Mia&rdquo;</button>
+  </div>
+  <div id="widget-mount"></div>
+  <div class="sub" id="sub">at your service, sir</div>
+</div>
+<script>
+  (function(){var cv=document.getElementById("reactor"),cx=cv.getContext("2d");var W=400,C=200;
+  function draw(t){cx.clearRect(0,0,W,W);var pulse=0.92+0.08*Math.sin(t/900);cx.save();cx.translate(C,C);
+  for(var i=0;i<36;i++){var a0=(i/36)*Math.PI*2+t/14000;cx.beginPath();cx.arc(0,0,168,a0,a0+0.115);
+  cx.strokeStyle=i%6===0?"rgba(88,201,224,0.75)":"rgba(88,201,224,0.22)";cx.lineWidth=i%6===0?3:2;cx.stroke();}
+  var a=t/2400;cx.beginPath();cx.arc(0,0,126,a,a+1.25);cx.strokeStyle="rgba(88,201,224,0.85)";cx.lineWidth=2.5;cx.stroke();
+  cx.beginPath();cx.arc(0,0,126,a+Math.PI,a+Math.PI+0.5);cx.strokeStyle="rgba(152,120,213,0.6)";cx.lineWidth=2;cx.stroke();
+  var g=cx.createRadialGradient(0,0,6,0,0,98);g.addColorStop(0,"rgba(200,240,250,"+(0.95*pulse)+")");
+  g.addColorStop(0.28,"rgba(88,201,224,"+(0.5*pulse)+")");g.addColorStop(1,"rgba(88,201,224,0)");
+  cx.beginPath();cx.arc(0,0,98,0,Math.PI*2);cx.fillStyle=g;cx.fill();
+  cx.beginPath();cx.arc(0,0,29*pulse,0,Math.PI*2);cx.fillStyle="rgba(225,248,253,0.95)";cx.fill();cx.restore();
+  requestAnimationFrame(draw);}requestAnimationFrame(draw);})();
+
+  (function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;var btn=document.getElementById("wake-btn");
+  if(!SR||!btn)return;btn.style.display="block";var rec=null,armed=false;
+  function setLabel(){btn.textContent=armed?"🎙 Listening for “Hey Mia”…":"🎙 Standby — “Hey Mia”";btn.style.background=armed?"rgba(88,201,224,0.30)":"";}
+  function start(){rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang="en-US";
+  rec.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++){var t=e.results[i][0].transcript.toLowerCase();
+  if(/\bhey,?\s*(mia|maya|mea)\b/.test(t)){rec.stop();armed=false;setLabel();
+  window.open("https://elevenlabs.io/app/talk-to?agent_id=agent_3701kzqd23cpf2fakabmkppkd00s","_blank");return;}}};
+  rec.onend=function(){if(armed){try{rec.start();}catch(e){}}};
+  rec.onerror=function(e){if(e.error==="not-allowed"||e.error==="service-not-allowed"){armed=false;setLabel();
+  document.getElementById("sub").textContent="allow microphone access in your browser settings for the wake word";}};
+  try{rec.start();}catch(e){}}
+  btn.addEventListener("click",function(){armed=!armed;if(armed)start();else if(rec)rec.stop();setLabel();});setLabel();})();
+
+  (function(){var s=document.createElement("script");s.src="https://unpkg.com/@elevenlabs/convai-widget-embed";s.async=true;
+  s.onload=function(){var el=document.createElement("elevenlabs-convai");el.setAttribute("agent-id","agent_3701kzqd23cpf2fakabmkppkd00s");
+  document.getElementById("widget-mount").appendChild(el);};document.head.appendChild(s);})();
+</script>
+</body>
+</html>

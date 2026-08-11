@@ -1,0 +1,14 @@
+{
+  "name": "M.I.A. — Machine Intelligence Assistant",
+  "short_name": "M.I.A.",
+  "description": "Voice, command line, and operations deck",
+  "display": "standalone",
+  "background_color": "#0A0E14",
+  "theme_color": "#0A0E14",
+  "start_url": "/mia-launcher/",
+  "scope": "/mia-launcher/",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
