@@ -90,6 +90,21 @@
   voiceBtn.addEventListener("click", function () {
     if (conversation || mode === "connecting") stopVoice(); else startVoice();
   });
+
+  // No hot mic in the pocket: end the uplink whenever the page is hidden,
+  // backgrounded, or closed.
+  function hardStop() {
+    if (conversation) {
+      try { conversation.endSession(); } catch (e) {}
+      conversation = null;
+      setMode("idle", "uplink closed");
+    }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) hardStop();
+  });
+  window.addEventListener("pagehide", hardStop);
+  window.addEventListener("beforeunload", hardStop);
   document.getElementById("reactor").addEventListener("click", function () {
     if (!conversation && mode !== "connecting") startVoice();
   });
