@@ -100,6 +100,30 @@
         return "Could not fetch results for display — the search service was unreachable.";
       }
     },
+    display_leads: async function (p) {
+      var q = (p && p.q ? String(p.q) : "businesses").trim();
+      var loc = (p && p.location ? String(p.location) : "").trim();
+      var max = Math.min(Math.max(Math.round(Number(p && p.max)) || 20, 1), 50);
+      if (!loc) return "No location given; nothing displayed.";
+      try {
+        var r = await fetch("https://ywbepptmyijmmmniozfd.supabase.co/functions/v1/mia-leads?key=" + PAGE_KEY +
+          "&q=" + encodeURIComponent(q) + "&location=" + encodeURIComponent(loc) + "&max=" + max);
+        var d = await r.json();
+        var items = (d.businesses || []).map(function (b) {
+          return {
+            url: b.maps_url,
+            source: (b.rating ? b.rating + "★ · " + (b.reviews || 0) + " reviews" : "unrated"),
+            title: b.name,
+            summary: b.address + (b.phone ? " · " + b.phone : "")
+          };
+        });
+        var n = renderResults(q + " — " + loc, items);
+        return n ? ("Displayed " + n + " leads on the deck, numbered 1 to " + n + ", each linked to its Maps listing.")
+                 : "No matching businesses to display.";
+      } catch (e) {
+        return "Could not fetch leads for display — the service was unreachable.";
+      }
+    },
     open_link: function (p) {
       var i = Math.round(Number(p && p.number)) - 1;
       if (!(i >= 0 && i < lastResults.length)) return "No result with that number is on screen.";
